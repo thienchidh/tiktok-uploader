@@ -861,6 +861,9 @@ def _post_video(driver: WebDriver) -> None:
     except TimeoutException:
         logger.debug("No 'Post now' button found, proceeding without it")
 
+    # Handle "Continue to post?" popup if it appears (additional check)
+    _handle_continue_to_post_popup(driver)
+
     # waits for the video to upload
     post_confirmation = EC.presence_of_element_located(
         (By.XPATH, config.selectors.upload.post_confirmation)
@@ -869,6 +872,35 @@ def _post_video(driver: WebDriver) -> None:
 
     logger.debug(green("Video posted successfully"))
 
+
+def _handle_continue_to_post_popup(driver: WebDriver) -> None:
+    """
+    Handles the "Continue to post?" popup that may appear after clicking post button.
+    This popup is optional and may not always appear.
+
+    Parameters
+    ----------
+    driver : selenium.webdriver
+    """
+    try:
+        logger.debug(green("Checking for 'Continue to post?' popup"))
+
+        # More specific XPath that targets the dialog context with "Continue to post?" text
+        # and finds the primary button (Post now) within that dialog
+        post_now_button_xpath = "//div[@role='dialog' and .//div[text()='Continue to post?']]//button[contains(@class, 'TUXButton--primary') and .//div[text()='Post now']]"
+
+        post_now_button = WebDriverWait(driver, config.implicit_wait).until(
+            EC.element_to_be_clickable((By.XPATH, post_now_button_xpath))
+        )
+
+        logger.debug(green("'Continue to post?' popup found, clicking 'Post now' button"))
+        post_now_button.click()
+        logger.debug(green("Successfully clicked 'Post now' button in popup"))
+
+    except TimeoutException:
+        logger.debug("No 'Continue to post?' popup found, proceeding without it")
+    except Exception as exception:
+        logger.debug(f"Could not handle 'Continue to post?' popup: {exception}")
 
 # HELPERS
 
